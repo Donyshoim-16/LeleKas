@@ -236,15 +236,52 @@ class _ProdukScreenState extends State<ProdukScreen> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text('${p['kategori']}'),
-      const SizedBox(height: 4),
-      Text(
-        'Stok: ${p['stok']}',
-        style: TextStyle(
-          color: (p['stok'] as num) <= 5
-              ? Colors.red
-              : Colors.green.shade700,
-          fontWeight: FontWeight.bold,
-        ),
+      const SizedBox(height: 5),
+      Builder(
+        builder: (context) {
+          final stok = (p['stok'] as num).toInt();
+
+          final String status;
+          final Color warna;
+
+          if (stok == 0) {
+            status = 'HABIS';
+            warna = Colors.red;
+          } else if (stok <= 5) {
+            status = 'MENIPIS';
+            warna = Colors.orange.shade800;
+          } else {
+            status = 'AMAN';
+            warna = Colors.green.shade700;
+          }
+
+          return Row(
+            children: [
+              Text(
+                'Stok: $stok  ',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: warna.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  status,
+                  style: TextStyle(
+                    color: warna,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
       const SizedBox(height: 4),
       Text(rupiah(p['harga'] as num)),
