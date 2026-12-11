@@ -1,0 +1,41 @@
+name: lelekas
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  sqflite: ^2.4.6
+  path: ^1.9.1
+  provider: ^6.1.6
+  intl: ^0.20.3
+  audioplayers: ^6.8.1
+  crypto: ^3.0.8
+  file_picker: ^13.6.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/pecellele.jpeg
+    - assets/music/American Authors - Best Day Of My Life.mp3
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/lele_kas_logo.jpeg"
+  min_sdk_android: 21

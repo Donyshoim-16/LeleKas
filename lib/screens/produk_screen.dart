@@ -1,0 +1,484 @@
+import 'package:flutter/material.dart';
+
+import '../services/database_helper.dart';
+
+class ProdukScreen extends StatefulWidget {
+  const ProdukScreen({super.key});
+
+  @override
+  State<ProdukScreen> createState() => _ProdukScreenState();
+}
+
+class _ProdukScreenState extends State<ProdukScreen> {
+  late Future<List<Map<String, Object?>>> futureProduk;
+
+  @override
+  void initState() {
+    super.initState();
+    muatProduk();
+  }
+
+  void muatProduk() {
+    futureProduk = DatabaseHelper.instance.getSemuaProduk();
+  }
+
+  void refreshProduk() {
+    if (!mounted) return;
+
+    setState(() {
+      muatProduk();
+    });
+  }
+
+  String rupiah(num angka) {
+    return 'Rp ${angka.toStringAsFixed(0)}';
+  }
+
+  Future<void> formProduk({Map<String, Object?>? produk}) async {
+    final berhasil = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return ProdukFormDialog(produk: produk);
+      },
+    );
+
+    if (!mounted) return;
+
+    if (berhasil == true) {
+      refreshProduk();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            produk == null
+                ? 'Produk berhasil ditambahkan'
+                : 'Produk berhasil diperbarui',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> hapusProduk(int id) async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Produk?'),
+        content: const Text('Produk ini akan dihapus dari daftar.'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi != true || !mounted) return;
+
+    try {
+      await DatabaseHelper.instance.hapusProduk(id);
+
+      if (!mounted) return;
+
+      refreshProduk();
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Produk berhasil dihapus')));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Produk tidak dapat dihapus karena sudah digunakan dalam transaksi.',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F6F8),
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => formProduk(),
+        backgroundColor: const Color(0xFF16A36A),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Tambah Produk'),
+      ),
+
+      body: FutureBuilder<List<Map<String, Object?>>>(
+        future: futureProduk,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(child: Text('Terjadi kesalahan: ${snapshot.error}'));
+          }
+
+          final produkList = snapshot.data ?? [];
+
+          return Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF123B35),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(22),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Kelola Produk',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 23,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Atur menu dan stok warung kamu.',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '${produkList.length} Produk Terdaftar',
+                      style: const TextStyle(
+                        color: Color(0xFFF5C542),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: produkList.isEmpty
+                    ? const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              size: 65,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 12),
+                            Text(
+                              'Belum Ada Produk',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              'Tekan Tambah Produk untuk memulai.',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: produkList.length,
+                        itemBuilder: (context, index) {
+                          final p = produkList[index];
+
+                          return Card(
+                            color: Colors.white,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.all(12),
+
+                              leading: CircleAvatar(
+                                backgroundColor: const Color(0xFFE4F5EC),
+                                child: Icon(
+                                  Icons.fastfood,
+                                  color: Colors.green.shade800,
+                                ),
+                              ),
+
+                              title: Text(
+                                p['nama'].toString(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  '${p['kategori']} • Stok: ${p['stok']}\n'
+                                  '${rupiah(p['harga'] as num)}',
+                                ),
+                              ),
+
+                              isThreeLine: true,
+
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') {
+                                    formProduk(produk: p);
+                                  } else if (value == 'hapus') {
+                                    hapusProduk(p['id'] as int);
+                                  }
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Edit'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'hapus',
+                                    child: Text('Hapus'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ========================================
+// FORM TAMBAH DAN EDIT PRODUK
+// ========================================
+
+class ProdukFormDialog extends StatefulWidget {
+  final Map<String, Object?>? produk;
+
+  const ProdukFormDialog({super.key, this.produk});
+
+  @override
+  State<ProdukFormDialog> createState() => _ProdukFormDialogState();
+}
+
+class _ProdukFormDialogState extends State<ProdukFormDialog> {
+  final formKey = GlobalKey<FormState>();
+
+  late TextEditingController namaController;
+  late TextEditingController kategoriController;
+  late TextEditingController hargaController;
+  late TextEditingController stokController;
+
+  bool sedangMenyimpan = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final produk = widget.produk;
+
+    namaController = TextEditingController(
+      text: produk?['nama']?.toString() ?? '',
+    );
+
+    kategoriController = TextEditingController(
+      text: produk?['kategori']?.toString() ?? '',
+    );
+
+    hargaController = TextEditingController(
+      text: produk?['harga']?.toString() ?? '',
+    );
+
+    stokController = TextEditingController(
+      text: produk?['stok']?.toString() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    namaController.dispose();
+    kategoriController.dispose();
+    hargaController.dispose();
+    stokController.dispose();
+    super.dispose();
+  }
+
+  Future<void> simpanProduk() async {
+    if (sedangMenyimpan) return;
+
+    if (!formKey.currentState!.validate()) return;
+
+    setState(() {
+      sedangMenyimpan = true;
+    });
+
+    final data = <String, Object?>{
+      'nama': namaController.text.trim(),
+      'kategori': kategoriController.text.trim(),
+      'harga': double.parse(hargaController.text),
+      'stok': int.parse(stokController.text),
+    };
+
+    try {
+      if (widget.produk == null) {
+        await DatabaseHelper.instance.tambahProduk(data);
+      } else {
+        await DatabaseHelper.instance.ubahProduk(
+          widget.produk!['id'] as int,
+          data,
+        );
+      }
+
+      if (!mounted) return;
+
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        sedangMenyimpan = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal menyimpan produk: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.produk == null ? 'Tambah Produk' : 'Edit Produk'),
+
+      content: SingleChildScrollView(
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: namaController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Produk',
+                  prefixIcon: Icon(Icons.fastfood),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Nama wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: kategoriController,
+                decoration: const InputDecoration(
+                  labelText: 'Kategori',
+                  prefixIcon: Icon(Icons.category),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Kategori wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: hargaController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Harga Jual',
+                  prefixText: 'Rp ',
+                ),
+                validator: (v) {
+                  final angka = double.tryParse(v ?? '');
+
+                  if (angka == null || angka <= 0) {
+                    return 'Harga harus lebih dari 0';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: stokController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Stok',
+                  prefixIcon: Icon(Icons.inventory),
+                ),
+                validator: (v) {
+                  final angka = int.tryParse(v ?? '');
+
+                  if (angka == null || angka < 0) {
+                    return 'Stok tidak valid';
+                  }
+
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      actions: [
+        TextButton(
+          onPressed: sedangMenyimpan
+              ? null
+              : () => Navigator.of(context).pop(false),
+          child: const Text('Batal'),
+        ),
+
+        ElevatedButton(
+          onPressed: sedangMenyimpan ? null : simpanProduk,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF16A36A),
+            foregroundColor: Colors.white,
+          ),
+          child: sedangMenyimpan
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
