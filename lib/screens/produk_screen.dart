@@ -230,14 +230,27 @@ class _ProdukScreenState extends State<ProdukScreen> {
                                 ),
                               ),
 
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  '${p['kategori']} • Stok: ${p['stok']}\n'
-                                  '${rupiah(p['harga'] as num)}',
-                                ),
-                              ),
-
+                             subtitle: Padding(
+  padding: const EdgeInsets.only(top: 6),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('${p['kategori']}'),
+      const SizedBox(height: 4),
+      Text(
+        'Stok: ${p['stok']}',
+        style: TextStyle(
+          color: (p['stok'] as num) <= 5
+              ? Colors.red
+              : Colors.green.shade700,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(rupiah(p['harga'] as num)),
+    ],
+  ),
+),
                               isThreeLine: true,
 
                               trailing: PopupMenuButton<String>(
