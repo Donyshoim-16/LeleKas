@@ -12,6 +12,10 @@ class ProdukScreen extends StatefulWidget {
 class _ProdukScreenState extends State<ProdukScreen> {
   late Future<List<Map<String, Object?>>> futureProduk;
 
+  final TextEditingController cariController = TextEditingController();
+
+  String kataKunci = '';
+
   @override
   void initState() {
     super.initState();
@@ -28,6 +32,26 @@ class _ProdukScreenState extends State<ProdukScreen> {
     setState(() {
       muatProduk();
     });
+  }
+
+  @override
+  void dispose() {
+    cariController.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, Object?>> cariProduk(
+    List<Map<String, Object?>> data,
+  ) {
+    if (kataKunci.trim().isEmpty) return data;
+
+    return data.where((produk) {
+      final nama = produk['nama'].toString().toLowerCase();
+      final kategori = produk['kategori'].toString().toLowerCase();
+      final kata = kataKunci.toLowerCase().trim();
+
+      return nama.contains(kata) || kategori.contains(kata);
+    }).toList();
   }
 
   String rupiah(num angka) {
@@ -96,9 +120,11 @@ class _ProdukScreenState extends State<ProdukScreen> {
 
       refreshProduk();
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Produk berhasil dihapus')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Produk berhasil dihapus'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
 
@@ -129,14 +155,19 @@ class _ProdukScreenState extends State<ProdukScreen> {
         future: futureProduk,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Terjadi kesalahan: ${snapshot.error}'));
+            return Center(
+              child: Text('Terjadi kesalahan: ${snapshot.error}'),
+            );
           }
 
           final produkList = snapshot.data ?? [];
+          final hasilPencarian = cariProduk(produkList);
 
           return Column(
             children: [
@@ -177,6 +208,40 @@ class _ProdukScreenState extends State<ProdukScreen> {
                 ),
               ),
 
+              // KOLOM PENCARIAN PRODUK
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: TextField(
+                  controller: cariController,
+                  onChanged: (value) {
+                    setState(() {
+                      kataKunci = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama atau kategori produk...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: kataKunci.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              cariController.clear();
+                              setState(() {
+                                kataKunci = '';
+                              });
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+
               Expanded(
                 child: produkList.isEmpty
                     ? const Center(
@@ -203,116 +268,158 @@ class _ProdukScreenState extends State<ProdukScreen> {
                           ],
                         ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: produkList.length,
-                        itemBuilder: (context, index) {
-                          final p = produkList[index];
-
-                          return Card(
-                            color: Colors.white,
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.all(12),
-
-                              leading: CircleAvatar(
-                                backgroundColor: const Color(0xFFE4F5EC),
-                                child: Icon(
-                                  Icons.fastfood,
-                                  color: Colors.green.shade800,
+                    : hasilPencarian.isEmpty
+                        ? const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.search_off,
+                                  size: 60,
+                                  color: Colors.grey,
                                 ),
-                              ),
-
-                              title: Text(
-                                p['nama'].toString(),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                SizedBox(height: 12),
+                                Text(
+                                  'Produk Tidak Ditemukan',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                              ),
-
-                             subtitle: Padding(
-  padding: const EdgeInsets.only(top: 6),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('${p['kategori']}'),
-      const SizedBox(height: 5),
-      Builder(
-        builder: (context) {
-          final stok = (p['stok'] as num).toInt();
-
-          final String status;
-          final Color warna;
-
-          if (stok == 0) {
-            status = 'HABIS';
-            warna = Colors.red;
-          } else if (stok <= 5) {
-            status = 'MENIPIS';
-            warna = Colors.orange.shade800;
-          } else {
-            status = 'AMAN';
-            warna = Colors.green.shade700;
-          }
-
-          return Row(
-            children: [
-              Text(
-                'Stok: $stok  ',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: warna.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    color: warna,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-      const SizedBox(height: 4),
-      Text(rupiah(p['harga'] as num)),
-    ],
-  ),
-),
-                              isThreeLine: true,
-
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (value) {
-                                  if (value == 'edit') {
-                                    formProduk(produk: p);
-                                  } else if (value == 'hapus') {
-                                    hapusProduk(p['id'] as int);
-                                  }
-                                },
-                                itemBuilder: (context) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'hapus',
-                                    child: Text('Hapus'),
-                                  ),
-                                ],
-                              ),
+                                Text(
+                                  'Coba kata kunci lainnya.',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ],
                             ),
-                          );
-                        },
-                      ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: hasilPencarian.length,
+                            itemBuilder: (context, index) {
+                              final p = hasilPencarian[index];
+
+                              return Card(
+                                color: Colors.white,
+                                margin: const EdgeInsets.only(bottom: 12),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.all(12),
+
+                                  leading: CircleAvatar(
+                                    backgroundColor:
+                                        const Color(0xFFE4F5EC),
+                                    child: Icon(
+                                      Icons.fastfood,
+                                      color: Colors.green.shade800,
+                                    ),
+                                  ),
+
+                                  title: Text(
+                                    p['nama'].toString(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+
+                                  subtitle: Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${p['kategori']}'),
+                                        const SizedBox(height: 5),
+                                        Builder(
+                                          builder: (context) {
+                                            final stok =
+                                                (p['stok'] as num).toInt();
+
+                                            final String status;
+                                            final Color warna;
+
+                                            if (stok == 0) {
+                                              status = 'HABIS';
+                                              warna = Colors.red;
+                                            } else if (stok <= 5) {
+                                              status = 'MENIPIS';
+                                              warna = Colors.orange.shade800;
+                                            } else {
+                                              status = 'AMAN';
+                                              warna = Colors.green.shade700;
+                                            }
+
+                                            return Row(
+                                              children: [
+                                                Text(
+                                                  'Stok: $stok  ',
+                                                  style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.bold,
+                                                  ),
+                                                ),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets
+                                                          .symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: warna.withValues(
+                                                      alpha: 0.12,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      6,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    status,
+                                                    style: TextStyle(
+                                                      color: warna,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            );
+                                          },
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          rupiah(p['harga'] as num),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  isThreeLine: true,
+
+                                  trailing: PopupMenuButton<String>(
+                                    onSelected: (value) {
+                                      if (value == 'edit') {
+                                        formProduk(produk: p);
+                                      } else if (value == 'hapus') {
+                                        hapusProduk(p['id'] as int);
+                                      }
+                                    },
+                                    itemBuilder: (context) => const [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'hapus',
+                                        child: Text('Hapus'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
               ),
             ],
           );
@@ -332,7 +439,8 @@ class ProdukFormDialog extends StatefulWidget {
   const ProdukFormDialog({super.key, this.produk});
 
   @override
-  State<ProdukFormDialog> createState() => _ProdukFormDialogState();
+  State<ProdukFormDialog> createState() =>
+      _ProdukFormDialogState();
 }
 
 class _ProdukFormDialogState extends State<ProdukFormDialog> {
@@ -413,15 +521,20 @@ class _ProdukFormDialogState extends State<ProdukFormDialog> {
         sedangMenyimpan = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal menyimpan produk: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan produk: $e'),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.produk == null ? 'Tambah Produk' : 'Edit Produk'),
+      title: Text(
+        widget.produk == null ? 'Tambah Produk' : 'Edit Produk',
+      ),
 
       content: SingleChildScrollView(
         child: Form(
