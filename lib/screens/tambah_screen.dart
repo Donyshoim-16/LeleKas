@@ -99,7 +99,9 @@ class _TambahScreenState extends State<TambahScreen> {
 
     if (nama.isEmpty || nominal == null || nominal <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Isi nama dan nominal dengan benar')),
+        const SnackBar(
+          content: Text('Isi nama dan nominal dengan benar'),
+        ),
       );
       return;
     }
@@ -150,8 +152,9 @@ class _TambahScreenState extends State<TambahScreen> {
         loading = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Terjadi kesalahan: $e')),
+      );
     }
   }
 
@@ -191,7 +194,9 @@ class _TambahScreenState extends State<TambahScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      data == null ? 'Tambah Pengeluaran' : 'Edit Pengeluaran',
+                      data == null
+                          ? 'Tambah Pengeluaran'
+                          : 'Edit Pengeluaran',
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -231,7 +236,10 @@ class _TambahScreenState extends State<TambahScreen> {
                         prefixIcon: Icon(Icons.category),
                       ),
                       items: daftarKategori.map((item) {
-                        return DropdownMenuItem(value: item, child: Text(item));
+                        return DropdownMenuItem(
+                          value: item,
+                          child: Text(item),
+                        );
                       }).toList(),
                       onChanged: (value) {
                         if (value != null) {
@@ -319,7 +327,10 @@ class _TambahScreenState extends State<TambahScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus', style: TextStyle(color: Colors.red)),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -335,7 +346,9 @@ class _TambahScreenState extends State<TambahScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pengeluaran berhasil dihapus')),
+        const SnackBar(
+          content: Text('Pengeluaran berhasil dihapus'),
+        ),
       );
     }
   }
@@ -373,11 +386,15 @@ class _TambahScreenState extends State<TambahScreen> {
         future: futurePengeluaran,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Gagal memuat data: ${snapshot.error}'));
+            return Center(
+              child: Text('Gagal memuat data: ${snapshot.error}'),
+            );
           }
 
           final data = snapshot.data ?? [];
@@ -387,13 +404,22 @@ class _TambahScreenState extends State<TambahScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.money_off, size: 70, color: Colors.grey),
+                  Icon(
+                    Icons.money_off,
+                    size: 70,
+                    color: Colors.grey,
+                  ),
                   SizedBox(height: 12),
                   Text(
                     'Belum Ada Pengeluaran',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  Text('Tekan tombol Tambah untuk mencatat pengeluaran.'),
+                  Text(
+                    'Tekan tombol Tambah untuk mencatat pengeluaran.',
+                  ),
                 ],
               ),
             );
@@ -453,10 +479,29 @@ class _TambahScreenState extends State<TambahScreen> {
                         ),
                         title: Text(
                           item.nama,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        subtitle: Text('${item.kategori}\n${item.tanggal}'),
-                        isThreeLine: true,
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                rupiah(item.nominal),
+                                style: const TextStyle(
+                                  color: Color(0xFF16A36A),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('Kategori: ${item.kategori}'),
+                              Text('Tanggal: ${item.tanggal}'),
+                            ],
+                          ),
+                        ),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
                             if (value == 'edit') {
@@ -466,8 +511,14 @@ class _TambahScreenState extends State<TambahScreen> {
                             }
                           },
                           itemBuilder: (context) => const [
-                            PopupMenuItem(value: 'edit', child: Text('Edit')),
-                            PopupMenuItem(value: 'hapus', child: Text('Hapus')),
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Edit'),
+                            ),
+                            PopupMenuItem(
+                              value: 'hapus',
+                              child: Text('Hapus'),
+                            ),
                           ],
                         ),
                         onTap: () {
