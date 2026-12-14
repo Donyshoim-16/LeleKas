@@ -169,6 +169,13 @@ class _ProdukScreenState extends State<ProdukScreen> {
           final produkList = snapshot.data ?? [];
           final hasilPencarian = cariProduk(produkList);
 
+          // Menghitung total stok seluruh produk.
+          final totalStok = produkList.fold<int>(
+            0,
+            (total, produk) =>
+                total + ((produk['stok'] as num?)?.toInt() ?? 0),
+          );
+
           return Column(
             children: [
               Container(
@@ -197,12 +204,26 @@ class _ProdukScreenState extends State<ProdukScreen> {
                       style: TextStyle(color: Colors.white70),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      '${produkList.length} Produk Terdaftar',
-                      style: const TextStyle(
-                        color: Color(0xFFF5C542),
-                        fontWeight: FontWeight.bold,
-                      ),
+
+                    // RINGKASAN PRODUK DAN TOTAL STOK
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _infoStok(
+                            ikon: Icons.inventory_2_outlined,
+                            judul: 'Produk Terdaftar',
+                            nilai: '${produkList.length}',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _infoStok(
+                            ikon: Icons.warehouse_outlined,
+                            judul: 'Total Stok',
+                            nilai: '$totalStok',
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -424,6 +445,57 @@ class _ProdukScreenState extends State<ProdukScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  // WIDGET RINGKASAN PRODUK DAN STOK
+  Widget _infoStok({
+    required IconData ikon,
+    required String judul,
+    required String nilai,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.15),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            ikon,
+            color: const Color(0xFFF5C542),
+            size: 23,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  judul,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  nilai,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
