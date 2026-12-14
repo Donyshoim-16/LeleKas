@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'screens/login_screen.dart';
@@ -36,14 +38,14 @@ class LeleKasApp extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Image.asset(
-  'assets/images/pecellele.jpeg',
-  fit: BoxFit.cover,
-  width: double.infinity,
-  height: double.infinity,
-),
-Container(
-  color: Colors.black.withValues(alpha: 0.20),
-),
+              'assets/images/pecellele.jpeg',
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+            ),
+            Container(
+              color: Colors.black.withValues(alpha: 0.20),
+            ),
             child ?? const SizedBox.shrink(),
           ],
         );
@@ -64,10 +66,15 @@ Container(
           backgroundColor: Colors.transparent,
           indicatorColor: Color(0xFFD1F2D9),
         ),
-        cardTheme: const CardThemeData(color: Colors.white, elevation: 2),
+        cardTheme: const CardThemeData(
+          color: Colors.white,
+          elevation: 2,
+        ),
       ),
 
-      home: LoginScreen(homeBuilder: (user) => DashboardScreen(user: user)),
+      home: LoginScreen(
+        homeBuilder: (user) => DashboardScreen(user: user),
+      ),
     );
   }
 }
@@ -90,9 +97,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<Map<String, double>>? futureDashboard;
 
+  late DateTime waktuSekarang;
+  Timer? timer;
+
   bool get isAdmin => widget.user['role'] == 'admin';
 
-  // MENU BERDASARKAN ROLE
   List<int> get visibleIndices {
     if (isAdmin) {
       return [0, 1, 2, 3, 4, 5, 6, 7];
@@ -104,7 +113,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+
+    waktuSekarang = DateTime.now();
+
     muatDashboard();
+
+    timer = Timer.periodic(
+      const Duration(minutes: 1),
+      (timer) {
+        if (mounted) {
+          setState(() {
+            waktuSekarang = DateTime.now();
+          });
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
   }
 
   void muatDashboard() {
@@ -128,12 +157,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
     };
   }
 
+  String tanggalIndonesia(DateTime tanggal) {
+    const hari = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+
+    const bulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    return '${hari[tanggal.weekday - 1]}, '
+        '${tanggal.day} ${bulan[tanggal.month - 1]} ${tanggal.year}';
+  }
+
+  String jamIndonesia(DateTime waktu) {
+    final jam = waktu.hour.toString().padLeft(2, '0');
+    final menit = waktu.minute.toString().padLeft(2, '0');
+
+    return '$jam:$menit WIB';
+  }
+
   Future<void> logout() async {
     final konfirmasi = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Keluar dari aplikasi?'),
-        content: const Text('Apakah kamu yakin ingin keluar dari akun ini?'),
+        content: const Text(
+          'Apakah kamu yakin ingin keluar dari akun ini?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -151,8 +219,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (context) =>
-              LoginScreen(homeBuilder: (user) => DashboardScreen(user: user)),
+          builder: (context) => LoginScreen(
+            homeBuilder: (user) => DashboardScreen(user: user),
+          ),
         ),
         (route) => false,
       );
@@ -164,26 +233,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
 
-      // HALAMAN BERDASARKAN MENU
       body: selectedIndex == 0
           ? dashboardContent()
           : selectedIndex == 1
-          ? const ProdukScreen()
-          : selectedIndex == 2
-          ? KasirScreen(user: widget.user)
-          : selectedIndex == 3
-          ? const RiwayatScreen()
-          : selectedIndex == 4
-          ? const LaporanScreen()
-          : selectedIndex == 5
-          ? const TambahScreen()
-          : selectedIndex == 6
-          ? const AkunScreen()
-          : selectedIndex == 7 && isAdmin
-          ? const BackupScreen()
-          : dashboardContent(),
+              ? const ProdukScreen()
+              : selectedIndex == 2
+                  ? KasirScreen(user: widget.user)
+                  : selectedIndex == 3
+                      ? const RiwayatScreen()
+                      : selectedIndex == 4
+                          ? const LaporanScreen()
+                          : selectedIndex == 5
+                              ? const TambahScreen()
+                              : selectedIndex == 6
+                                  ? const AkunScreen()
+                                  : selectedIndex == 7 && isAdmin
+                                      ? const BackupScreen()
+                                      : dashboardContent(),
 
-      // NAVIGASI BAWAH
       bottomNavigationBar: NavigationBar(
         backgroundColor: const Color(0xFF123B35),
         indicatorColor: const Color(0xFFD1F2D9),
@@ -245,7 +312,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           if (isAdmin)
             const NavigationDestination(
-              icon: Icon(Icons.manage_accounts_outlined, color: Colors.white),
+              icon: Icons.manage_accounts_outlined,
               selectedIcon: Icon(Icons.manage_accounts),
               label: 'Akun',
             ),
@@ -270,7 +337,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       future: futureDashboard,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
         }
 
         if (snapshot.hasError) {
@@ -299,6 +368,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               const SizedBox(height: 190),
 
+              // TANGGAL DAN JAM
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF123B35),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_month,
+                      color: Color(0xFFF5C542),
+                      size: 32,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Tanggal dan Waktu',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            tanggalIndonesia(waktuSekarang),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            jamIndonesia(waktuSekarang),
+                            style: const TextStyle(
+                              color: Color(0xFFF5C542),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
               // INFORMASI AKUN
               Container(
                 width: double.infinity,
@@ -311,7 +433,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     const CircleAvatar(
                       backgroundColor: Colors.white,
-                      child: Icon(Icons.person, color: Color(0xFF123B35)),
+                      child: Icon(
+                        Icons.person,
+                        color: Color(0xFF123B35),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -337,7 +462,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     IconButton(
                       tooltip: 'Keluar',
                       onPressed: logout,
-                      icon: const Icon(Icons.logout, color: Colors.white),
+                      icon: const Icon(
+                        Icons.logout,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -374,7 +502,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       transaksi > 0
                           ? '${transaksi.toInt()} transaksi hari ini'
                           : 'Belum ada transaksi hari ini',
-                      style: const TextStyle(color: Color(0xFFF5C542)),
+                      style: const TextStyle(
+                        color: Color(0xFFF5C542),
+                      ),
                     ),
                   ],
                 ),
@@ -436,7 +566,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 mainAxisSpacing: 12,
                 childAspectRatio: 1.5,
                 children: [
-                  if (isAdmin) menuCard('Kelola Produk', Icons.inventory_2, 1),
+                  if (isAdmin)
+                    menuCard('Kelola Produk', Icons.inventory_2, 1),
 
                   menuCard('Mulai Kasir', Icons.point_of_sale, 2),
 
@@ -445,11 +576,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   if (isAdmin)
                     menuCard('Laporan Penjualan', Icons.bar_chart, 4),
 
-                  if (isAdmin) menuCard('Pengeluaran', Icons.money_off, 5),
+                  if (isAdmin)
+                    menuCard('Pengeluaran', Icons.money_off, 5),
 
-                  if (isAdmin) menuCard('Akun Kasir', Icons.manage_accounts, 6),
+                  if (isAdmin)
+                    menuCard('Akun Kasir', Icons.manage_accounts, 6),
 
-                  if (isAdmin) menuCard('Backup & Restore', Icons.backup, 7),
+                  if (isAdmin)
+                    menuCard('Backup & Restore', Icons.backup, 7),
                 ],
               ),
             ],
@@ -478,7 +612,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // KARTU RINGKASAN
   // ===================================
 
-  Widget summaryCard(String title, String value, IconData icon, Color color) {
+  Widget summaryCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -492,9 +631,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 12),
           Text(
             value,
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          Text(title, style: const TextStyle(color: Colors.grey)),
+          Text(
+            title,
+            style: const TextStyle(color: Colors.grey),
+          ),
         ],
       ),
     );
@@ -521,7 +666,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 32, color: const Color(0xFF16A36A)),
+            Icon(
+              icon,
+              size: 32,
+              color: const Color(0xFF16A36A),
+            ),
             const SizedBox(height: 10),
             Text(
               title,
