@@ -36,11 +36,14 @@ class LeleKasApp extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Image.asset(
-              'assets/images/pecellele.jpeg',
-              fit: BoxFit.fill,
-              width: double.infinity,
-              height: double.infinity,
-            ),
+  'assets/images/pecellele.jpeg',
+  fit: BoxFit.cover,
+  width: double.infinity,
+  height: double.infinity,
+),
+Container(
+  color: Colors.black.withValues(alpha: 0.20),
+),
             child ?? const SizedBox.shrink(),
           ],
         );
