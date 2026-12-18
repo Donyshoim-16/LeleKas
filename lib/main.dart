@@ -10,7 +10,6 @@ import 'screens/akun_screen.dart';
 import 'screens/backup_screen.dart';
 import 'services/database_helper.dart';
 import 'services/music_service.dart';
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
